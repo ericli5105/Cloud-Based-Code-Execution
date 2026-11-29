@@ -1,5 +1,6 @@
 # Docker container management and code execution.
 
+import errno
 import logging
 import threading
 import time
@@ -161,6 +162,23 @@ def monitor_execution(state):
     return status, exit_code, time.monotonic() - state.started
 
 
+def close_output_stream(stream):
+    """Close one Docker attach stream.
+
+    After the container exits, the attach socket is often already disconnected.
+    Docker then calls ``shutdown`` and macOS raises ``ENOTCONN``. The socket is
+    gone, so that error is not a cleanup failure. Any other socket error is
+    raised unchanged.
+    """
+    if stream is None:
+        return
+    try:
+        stream.close()
+    except OSError as error:
+        if error.errno != errno.ENOTCONN:
+            raise
+
+
 def cleanup_execution(state):
     """Remove the container and close resources, including after partial startup.
 
@@ -176,7 +194,9 @@ def cleanup_execution(state):
             state.container.remove(force=True, v=True)
             state.container = None
             state.container_name = None
-            state.stream.close()
+            output_stream = state.stream
+            state.stream = None
+            close_output_stream(output_stream)
             state.reader.join(timeout=config.DOCKER_API_TIMEOUT)
             if state.reader.is_alive():
                 raise ExecutionUnavailable("Unable to finish capturing execution output.")
@@ -193,9 +213,11 @@ def cleanup_execution(state):
             except Exception:
                 state.cleanup_failed = True
                 logger.exception("Unable to remove execution container %s", state.container_name)
-        if state.stream is not None:
+        output_stream = state.stream
+        state.stream = None
+        if output_stream is not None:
             try:
-                state.stream.close()
+                close_output_stream(output_stream)
             except Exception:
                 logger.exception("Unable to close execution output stream")
         for worker, worker_started in ((state.reader, state.reader_started),
