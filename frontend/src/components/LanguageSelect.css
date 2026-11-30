@@ -1,0 +1,55 @@
+.language-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text);
+}
+
+.language-select select {
+  appearance: none;
+  border: 0;
+  margin: 0;
+  padding: 0 22px 0 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.language-select select:disabled {
+  cursor: not-allowed;
+}
+
+.language-select select:focus {
+  outline: none;
+}
+
+.language-select:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(110, 168, 255, 0.18);
+}
+
+.language-chevron {
+  position: absolute;
+  right: 10px;
+  color: var(--text-faint);
+  pointer-events: none;
+}
+
+@media (max-width: 760px) {
+  .language-select {
+    width: 100%;
+  }
+
+  .language-select select {
+    flex: 1;
+    min-width: 0;
+  }
+}

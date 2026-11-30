@@ -1,0 +1,21 @@
+.editor-shell {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: var(--editor);
+}
+
+.editor-surface {
+  height: 100%;
+}
+
+.editor-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  color: var(--text-soft);
+  background: var(--editor);
+  font-size: 13px;
+}
