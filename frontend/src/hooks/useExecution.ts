@@ -5,6 +5,7 @@ import type { ExecutionResult, RequestFailure } from '../types/api.ts'
 type ExecutionHandlers = {
   onReachable: () => void
   onUnreachable: () => void
+  onResult?: (result: ExecutionResult, language: string, code: string) => void
 }
 
 function toFailure(error: unknown): RequestFailure {
@@ -22,7 +23,7 @@ function toFailure(error: unknown): RequestFailure {
   }
 }
 
-export function useExecution({ onReachable, onUnreachable }: ExecutionHandlers) {
+export function useExecution({ onReachable, onUnreachable, onResult }: ExecutionHandlers) {
   const [running, setRunning] = useState(false)
   const [result, setResult] = useState<ExecutionResult | null>(null)
   const [failure, setFailure] = useState<RequestFailure | null>(null)
@@ -53,6 +54,7 @@ export function useExecution({ onReachable, onUnreachable }: ExecutionHandlers) 
         .then((execution) => {
           setResult(execution)
           onReachable()
+          onResult?.(execution, language, code)
         })
         .catch((error: unknown) => {
           const nextFailure = toFailure(error)
@@ -64,7 +66,7 @@ export function useExecution({ onReachable, onUnreachable }: ExecutionHandlers) 
           setRunning(false)
         })
     },
-    [onReachable, onUnreachable],
+    [onReachable, onUnreachable, onResult],
   )
 
   const clear = useCallback(() => {
@@ -75,5 +77,10 @@ export function useExecution({ onReachable, onUnreachable }: ExecutionHandlers) 
     setSubmittedLanguageId(null)
   }, [])
 
-  return { running, result, failure, notice, submittedLanguageId, run, clear }
+  const report = useCallback((message: string) => {
+    if (inFlight.current) return
+    setNotice(message)
+  }, [])
+
+  return { running, result, failure, notice, submittedLanguageId, run, clear, report }
 }

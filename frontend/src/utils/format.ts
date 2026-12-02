@@ -18,6 +18,17 @@ export function formatExitCode(exitCode: number | null): string {
   return exitCode === null ? '—' : String(exitCode)
 }
 
+export function formatTimestamp(iso: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return iso
+  return new Intl.DateTimeFormat(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(date)
+}
+
 export function formatTranscript(result: ExecutionResult, languageName: string): string {
   const exitCode = result.exitCode === null ? 'none' : String(result.exitCode)
   return [

@@ -4,6 +4,37 @@
   font-weight: 600;
 }
 
+.panel-tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.panel-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-soft);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.panel-tab.is-active {
+  background: var(--panel);
+  color: var(--text);
+}
+
+.tab-count {
+  min-width: 1.2em;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+
 .output-body {
   flex: 1;
   min-height: 0;
@@ -156,7 +187,7 @@
   overflow: auto;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #0c1016;
+  background: var(--code-bg);
   color: var(--text);
   font-family: var(--font-mono);
   font-size: 13px;

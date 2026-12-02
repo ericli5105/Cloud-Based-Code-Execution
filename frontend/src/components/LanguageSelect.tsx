@@ -1,9 +1,9 @@
 import { ChevronDown, Code } from 'lucide-react'
-import type { LanguageOption } from '../types/api.ts'
+import type { EditorLanguage } from '../constants/examples.ts'
 import './LanguageSelect.css'
 
 type LanguageSelectProps = {
-  languages: LanguageOption[]
+  languages: EditorLanguage[]
   value: string
   onChange: (languageId: string) => void
   disabled?: boolean
@@ -26,7 +26,7 @@ export default function LanguageSelect({
       >
         {languages.map((language) => (
           <option key={language.id} value={language.id}>
-            {language.name}
+            {language.executable ? language.name : `${language.name} — Coming soon`}
           </option>
         ))}
       </select>

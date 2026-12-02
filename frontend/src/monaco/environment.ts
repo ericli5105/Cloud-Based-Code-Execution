@@ -31,4 +31,15 @@ monaco.typescript.javascriptDefaults.setDiagnosticsOptions({
 })
 monaco.typescript.javascriptDefaults.setEagerModelSync(true)
 
+monaco.typescript.typescriptDefaults.setCompilerOptions({
+  target: monaco.typescript.ScriptTarget.ESNext,
+  allowNonTsExtensions: true,
+  allowJs: true,
+})
+monaco.typescript.typescriptDefaults.setDiagnosticsOptions({
+  noSemanticValidation: false,
+  noSyntaxValidation: false,
+})
+monaco.typescript.typescriptDefaults.setEagerModelSync(true)
+
 loader.config({ monaco })

@@ -1,11 +1,12 @@
+import type { EditorLanguage } from '../constants/examples.ts'
 import { getApiBaseUrl } from '../services/api.ts'
-import type { ConnectionState, LanguageOption } from '../types/api.ts'
+import type { ConnectionState } from '../types/api.ts'
 import LanguageSelect from './LanguageSelect.tsx'
 import './Header.css'
 
 type HeaderProps = {
   connection: ConnectionState
-  languages: LanguageOption[]
+  languages: EditorLanguage[]
   languageId: string
   onLanguageChange: (languageId: string) => void
   languageDisabled?: boolean
