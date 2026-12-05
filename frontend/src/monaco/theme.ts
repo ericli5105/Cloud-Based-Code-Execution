@@ -107,6 +107,41 @@ export const prepareMonaco: BeforeMount = (monaco) => {
     },
   })
 
+  monaco.editor.defineTheme('cloudcode-light', {
+    base: 'vs',
+    inherit: true,
+    rules: [
+      { token: 'comment', foreground: '6d7c8c', fontStyle: 'italic' },
+      { token: 'keyword', foreground: '7c3aed' },
+      { token: 'string', foreground: '1f7a4d' },
+      { token: 'number', foreground: 'b45309' },
+      { token: 'type', foreground: '1d6fdb' },
+      { token: 'delimiter', foreground: '4d5d6e' },
+    ],
+    colors: {
+      'editor.background': '#fbfcfd',
+      'editor.foreground': '#15202b',
+      'editorLineNumber.foreground': '#8b97a6',
+      'editorLineNumber.activeForeground': '#15202b',
+      'editor.lineHighlightBackground': '#eef2f6',
+      'editor.selectionBackground': '#c9defc',
+      'editor.inactiveSelectionBackground': '#e4edf8',
+      'editorCursor.foreground': '#1d6fdb',
+      'editorGutter.background': '#fbfcfd',
+      'editorWidget.background': '#ffffff',
+      'editorWidget.border': '#d5dde6',
+      'editorSuggestWidget.background': '#ffffff',
+      'editorSuggestWidget.border': '#d5dde6',
+      'editorSuggestWidget.foreground': '#15202b',
+      'editorSuggestWidget.selectedBackground': '#e7f0ff',
+      'editorSuggestWidget.highlightForeground': '#1d6fdb',
+      'editorHoverWidget.background': '#ffffff',
+      'editorHoverWidget.border': '#d5dde6',
+      'scrollbarSlider.background': '#c5ced8aa',
+      'scrollbarSlider.hoverBackground': '#b4c0cc',
+    },
+  })
+
   if (pythonCompletionRegistered) return
   pythonCompletionRegistered = true
 

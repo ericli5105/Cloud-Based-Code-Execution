@@ -3,11 +3,13 @@ import {
   Eraser,
   Copy,
   Check,
+  History,
   LoaderCircle,
   SquareTerminal,
   Timer,
   WifiOff,
 } from 'lucide-react'
+import { type KeyboardEvent, type ReactNode } from 'react'
 import { describeStatus } from '../constants/status.ts'
 import { useClipboard } from '../hooks/useClipboard.ts'
 import { serviceUnavailableMessage } from '../services/api.ts'
@@ -25,7 +27,13 @@ type OutputPanelProps = {
   notice: string | null
   languageName: string | null
   shortcut: string
+  panel: 'output' | 'history'
+  historyCount: number
+  stdin: ReactNode
+  history: ReactNode
+  heldInput: boolean
   onClear: () => void
+  onPanelChange: (panel: 'output' | 'history') => void
 }
 
 export default function OutputPanel({
@@ -36,7 +44,13 @@ export default function OutputPanel({
   notice,
   languageName,
   shortcut,
+  panel,
+  historyCount,
+  stdin,
+  history,
+  heldInput,
   onClear,
+  onPanelChange,
 }: OutputPanelProps) {
   const clipboard = useClipboard()
   const copyText = result
@@ -52,58 +66,114 @@ export default function OutputPanel({
   const summary = liveSummary({ running, result, failure, notice, languageName })
 
   return (
-    <section className="pane pane-output" aria-labelledby="output-heading">
+    <section className="pane pane-output" aria-labelledby="output-heading" aria-busy={running}>
       <div className="toolbar">
         <div className="toolbar-title">
-          <SquareTerminal size={16} strokeWidth={1.9} aria-hidden="true" />
-          <h2 id="output-heading">Output</h2>
+          <div className="panel-tabs" role="tablist" aria-label="Results" onKeyDown={onTabKey}>
+            <button
+              type="button"
+              className={panel === 'output' ? 'panel-tab is-active' : 'panel-tab'}
+              role="tab"
+              id="tab-output"
+              aria-selected={panel === 'output'}
+              aria-controls="panel-output"
+              tabIndex={panel === 'output' ? 0 : -1}
+              onClick={() => onPanelChange('output')}
+            >
+              <SquareTerminal size={15} aria-hidden="true" />
+              Output
+            </button>
+            <button
+              type="button"
+              className={panel === 'history' ? 'panel-tab is-active' : 'panel-tab'}
+              role="tab"
+              id="tab-history"
+              aria-selected={panel === 'history'}
+              aria-controls="panel-history"
+              tabIndex={panel === 'history' ? 0 : -1}
+              onClick={() => onPanelChange('history')}
+            >
+              <History size={15} aria-hidden="true" />
+              History
+              <span className="tab-count">{historyCount}</span>
+            </button>
+          </div>
+          <h2 id="output-heading" className="visually-hidden">
+            {panel === 'output' ? 'Output' : 'Execution history'}
+          </h2>
         </div>
-        <div className="toolbar-actions">
-          <IconButton
-            icon={clipboard.state === 'copied' ? Check : Copy}
-            label={copyLabel}
-            onClick={() => {
-              void clipboard.copy(copyText)
-            }}
-            disabled={!canCopy}
-            tone={clipboard.state === 'copied' ? 'success' : clipboard.state === 'failed' ? 'danger' : 'default'}
-          />
-          <IconButton icon={Eraser} label="Clear output" onClick={onClear} disabled={!canClear} />
-        </div>
+        {panel === 'output' ? (
+          <div className="toolbar-actions">
+            <IconButton
+              icon={clipboard.state === 'copied' ? Check : Copy}
+              label={copyLabel}
+              onClick={() => {
+                void clipboard.copy(copyText)
+              }}
+              disabled={!canCopy}
+              tone={clipboard.state === 'copied' ? 'success' : clipboard.state === 'failed' ? 'danger' : 'default'}
+            />
+            <IconButton icon={Eraser} label="Clear output" onClick={onClear} disabled={!canClear} />
+          </div>
+        ) : null}
       </div>
-      <div className="output-body">
+      {panel === 'output' ? stdin : null}
+      <div
+        className="output-body"
+        role="tabpanel"
+        id={panel === 'output' ? 'panel-output' : 'panel-history'}
+        aria-labelledby={panel === 'output' ? 'tab-output' : 'tab-history'}
+      >
         <p className="visually-hidden" aria-live="polite">
           {summary}
         </p>
-        {notice ? (
-          <p className="notice" role="status">
-            {notice}
-          </p>
-        ) : null}
-        {showOfflineBanner ? (
-          <p className="offline-banner" role="status">
-            {serviceUnavailableMessage()} The output below is from the last response.
-          </p>
-        ) : null}
-        {running ? <RunningState languageName={languageName} /> : null}
-        {!running && failure ? <FailureCard failure={failure} /> : null}
-        {!running && result ? <ResultView result={result} languageName={languageName} /> : null}
-        {!running && !failure && !result && !notice ? (
-          <EmptyState connection={connection} shortcut={shortcut} />
-        ) : null}
+        {panel === 'history' ? (
+          history
+        ) : (
+          <>
+            {notice ? (
+              <p className="notice" role="status">
+                {notice}
+              </p>
+            ) : null}
+            {showOfflineBanner ? (
+              <p className="offline-banner" role="status">
+                {serviceUnavailableMessage()} The output below is from the last response.
+              </p>
+            ) : null}
+            {running ? <RunningState languageName={languageName} heldInput={heldInput} /> : null}
+            {!running && failure ? <FailureCard failure={failure} /> : null}
+            {!running && result ? <ResultView result={result} languageName={languageName} /> : null}
+            {!running && !failure && !result && !notice ? (
+              <EmptyState connection={connection} shortcut={shortcut} />
+            ) : null}
+          </>
+        )}
       </div>
     </section>
   )
 }
 
-function RunningState({ languageName }: { languageName: string | null }) {
+function RunningState({ languageName, heldInput }: { languageName: string | null; heldInput: boolean }) {
   return (
     <div className="output-empty" role="status">
       <LoaderCircle className="spin" size={28} aria-hidden="true" />
       <h3>Running{languageName ? ` ${languageName}` : ''}</h3>
       <p>Executing in the sandbox. A run usually finishes within 5 seconds.</p>
+      {heldInput ? (
+        <p>STDIN was not sent. This service only accepts language and code.</p>
+      ) : null}
     </div>
   )
+}
+
+function onTabKey(event: KeyboardEvent<HTMLDivElement>) {
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+  event.preventDefault()
+  const tabs = event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')
+  const current = tabs[event.key === 'ArrowRight' ? 1 : 0]
+  current?.focus()
+  current?.click()
 }
 
 function FailureCard({ failure }: { failure: RequestFailure }) {

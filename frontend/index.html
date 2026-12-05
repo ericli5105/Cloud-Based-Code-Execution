@@ -4,8 +4,18 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="CloudCode runs Python and JavaScript in an isolated sandbox." />
+    <meta name="description" content="CloudCode is an online code editor with sandboxed execution." />
     <meta name="theme-color" content="#0b0e14" />
+    <script>
+      try {
+        var saved = JSON.parse(localStorage.getItem('cloudcode.settings.v1') || 'null')
+        if (saved && saved.theme === 'light') {
+          document.documentElement.dataset.theme = 'light'
+          var themeMeta = document.querySelector('meta[name="theme-color"]')
+          if (themeMeta) themeMeta.setAttribute('content', '#eef2f6')
+        }
+      } catch (error) {}
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

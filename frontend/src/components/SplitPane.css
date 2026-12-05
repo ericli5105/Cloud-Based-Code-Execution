@@ -44,6 +44,15 @@
   background: var(--accent);
 }
 
+.split.is-expanded {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.split.is-expanded .split-handle,
+.split.is-expanded .split-trailing {
+  display: none;
+}
+
 @media (max-width: 900px) {
   .split {
     display: flex;
@@ -58,5 +67,9 @@
   .split-leading,
   .split-trailing {
     overflow: visible;
+  }
+
+  .split.is-expanded .pane-editor {
+    height: calc(100dvh - var(--header-h) - var(--status-h));
   }
 }

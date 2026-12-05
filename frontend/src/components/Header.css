@@ -57,7 +57,7 @@
   padding: 0 12px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--chip);
   color: var(--text-soft);
   font-size: 13px;
   font-weight: 500;

@@ -10,6 +10,11 @@ type CodeEditorProps = {
   languageId: string
   source: string
   readOnly?: boolean
+  theme: 'dark' | 'light'
+  fontSize: number
+  tabSize: number
+  wordWrap: boolean
+  minimap: boolean
   onChange: (value: string) => void
   onRun: () => void
 }
@@ -27,6 +32,11 @@ export default function CodeEditor({
   languageId,
   source,
   readOnly = false,
+  theme,
+  fontSize,
+  tabSize,
+  wordWrap,
+  minimap,
   onChange,
   onRun,
 }: CodeEditorProps) {
@@ -38,16 +48,17 @@ export default function CodeEditor({
 
   const options = useMemo<editor.IStandaloneEditorConstructionOptions>(
     () => ({
-      fontSize: 14,
-      lineHeight: 22,
+      fontSize,
+      lineHeight: Math.round(fontSize * 1.55),
       fontFamily: "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
       fontLigatures: true,
       lineNumbers: 'on',
       glyphMargin: false,
-      minimap: { enabled: false },
+      minimap: { enabled: minimap },
       scrollBeyondLastLine: false,
       automaticLayout: true,
-      tabSize: languageId === 'python' ? 4 : 2,
+      tabSize,
+      wordWrap: wordWrap ? 'on' : 'off',
       insertSpaces: true,
       detectIndentation: false,
       autoIndent: 'full',
@@ -81,7 +92,7 @@ export default function CodeEditor({
       hideCursorInOverviewRuler: true,
       ariaLabel: 'Code editor',
     }),
-    [languageId, readOnly],
+    [fontSize, minimap, readOnly, tabSize, wordWrap],
   )
 
   const handleMount: OnMount = (instance, monaco) => {
@@ -97,7 +108,7 @@ export default function CodeEditor({
         height="100%"
         language={monacoLanguageId(languageId)}
         value={source}
-        theme="cloudcode-dark"
+        theme={theme === 'light' ? 'cloudcode-light' : 'cloudcode-dark'}
         loading={<EditorLoading />}
         options={options}
         beforeMount={prepareMonaco}

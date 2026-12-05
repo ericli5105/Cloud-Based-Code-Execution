@@ -1,0 +1,74 @@
+.stdin {
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.stdin-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--text-soft);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stdin-toggle:hover {
+  color: var(--text);
+}
+
+.stdin-chevron {
+  color: var(--text-faint);
+  transition: transform 160ms ease;
+}
+
+.stdin-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.stdin-hint {
+  margin-left: auto;
+  color: var(--text-faint);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.stdin-body {
+  padding: 0 14px 12px;
+}
+
+.stdin-note {
+  margin: 0 0 8px;
+  color: var(--text-soft);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.stdin-input {
+  width: 100%;
+  min-height: 84px;
+  resize: vertical;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--editor);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+@media (max-width: 720px) {
+  .stdin-toggle {
+    flex-wrap: wrap;
+  }
+
+  .stdin-hint {
+    flex: 1 0 100%;
+    margin-left: 24px;
+  }
+}

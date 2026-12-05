@@ -4,13 +4,14 @@ import './SplitPane.css'
 type SplitPaneProps = {
   leading: ReactNode
   trailing: ReactNode
+  expanded?: boolean
 }
 
 function clamp(value: number): number {
   return Math.min(72, Math.max(28, value))
 }
 
-export default function SplitPane({ leading, trailing }: SplitPaneProps) {
+export default function SplitPane({ leading, trailing, expanded = false }: SplitPaneProps) {
   const [ratio, setRatio] = useState(58)
   const style = {
     '--editor-span': `${ratio}fr`,
@@ -56,7 +57,7 @@ export default function SplitPane({ leading, trailing }: SplitPaneProps) {
   }
 
   return (
-    <div className="split" style={style}>
+    <div className={expanded ? 'split is-expanded' : 'split'} style={style}>
       <div className="split-leading">{leading}</div>
       <div
         className="split-handle"

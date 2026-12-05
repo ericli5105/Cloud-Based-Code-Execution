@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
-import { FALLBACK_LANGUAGES } from '../constants/examples.ts'
 import { fetchLanguages } from '../services/api.ts'
 import type { LanguageOption } from '../types/api.ts'
 
-export function useLanguages(): LanguageOption[] {
-  const [languages, setLanguages] = useState<LanguageOption[]>(FALLBACK_LANGUAGES)
+export function useLanguages(): LanguageOption[] | null {
+  const [languages, setLanguages] = useState<LanguageOption[] | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -13,7 +12,7 @@ export function useLanguages(): LanguageOption[] {
         if (list.length > 0) setLanguages(list)
       },
       () => {
-        // Keep Python and JavaScript available when the catalog cannot be loaded.
+        // Keep the fallback executable set when the catalog cannot be loaded.
       },
     )
     return () => controller.abort()

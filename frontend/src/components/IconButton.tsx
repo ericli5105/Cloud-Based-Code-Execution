@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
+import './IconButton.css'
 
 type IconButtonProps = {
   icon: LucideIcon
@@ -6,6 +7,8 @@ type IconButtonProps = {
   onClick: () => void
   disabled?: boolean
   tone?: 'default' | 'success' | 'danger'
+  compact?: boolean
+  pressed?: boolean
 }
 
 export default function IconButton({
@@ -14,15 +17,22 @@ export default function IconButton({
   onClick,
   disabled = false,
   tone = 'default',
+  compact = false,
+  pressed,
 }: IconButtonProps) {
+  const className = compact
+    ? `icon-button icon-button-${tone} icon-button-compact`
+    : `icon-button icon-button-${tone}`
+
   return (
     <button
       type="button"
-      className={`icon-button icon-button-${tone}`}
+      className={className}
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      title={label}
+      aria-pressed={pressed}
+      title={compact ? undefined : label}
     >
       <Icon size={16} strokeWidth={1.9} aria-hidden="true" />
       <span>{label}</span>

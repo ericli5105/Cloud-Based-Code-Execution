@@ -19,6 +19,10 @@
   --warning-bg: rgba(246, 193, 91, 0.12);
   --neutral: #9eb0c9;
   --neutral-bg: rgba(158, 176, 201, 0.12);
+  --hover: rgba(255, 255, 255, 0.05);
+  --chip: rgba(255, 255, 255, 0.03);
+  --code-bg: #0c1016;
+  --scrollbar: #3a4454;
   --header-h: 60px;
   --status-h: 36px;
   --toolbar-h: 48px;
@@ -32,6 +36,33 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #eef2f6;
+  --header: #ffffff;
+  --panel: #ffffff;
+  --editor: #fbfcfd;
+  --toolbar: #f3f6f9;
+  --line: rgba(15, 23, 42, 0.1);
+  --line-strong: rgba(15, 23, 42, 0.2);
+  --text: #15202b;
+  --text-soft: #4d5d6e;
+  --text-faint: #6d7c8c;
+  --accent: #1d6fdb;
+  --success: #0f8f62;
+  --success-bg: rgba(15, 143, 98, 0.12);
+  --danger: #c24141;
+  --danger-bg: rgba(194, 65, 65, 0.1);
+  --warning: #8a5a00;
+  --warning-bg: rgba(180, 120, 20, 0.14);
+  --neutral: #4d5d6e;
+  --neutral-bg: rgba(77, 93, 110, 0.1);
+  --hover: rgba(15, 23, 42, 0.06);
+  --chip: rgba(15, 23, 42, 0.04);
+  --code-bg: #f4f7fa;
+  --scrollbar: #c5ced8;
 }
 
 *,
@@ -86,7 +117,7 @@ p {
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #3a4454 transparent;
+  scrollbar-color: var(--scrollbar) transparent;
 }
 
 @keyframes spin {

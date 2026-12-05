@@ -112,6 +112,7 @@ export async function fetchLanguages(signal?: AbortSignal): Promise<LanguageOpti
 }
 
 export async function executeCode(language: string, code: string): Promise<ExecutionResult> {
+  // The API rejects any body other than these two fields. Do not add stdin here.
   const payload: { language: string; code: string } = { language, code }
   let response: Response
   try {
