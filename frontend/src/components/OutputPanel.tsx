@@ -1,3 +1,4 @@
+import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react'
 import {
   CircleExclamationPoint,
   Eraser,
@@ -9,8 +10,8 @@ import {
   Timer,
   WifiOff,
 } from 'lucide-react'
-import { type KeyboardEvent, type ReactNode } from 'react'
-import { describeStatus } from '../constants/status.ts'
+import { sandboxProfile } from '../constants/sandbox.ts'
+import { describeStatus, displayStderr } from '../constants/status.ts'
 import { useClipboard } from '../hooks/useClipboard.ts'
 import { serviceUnavailableMessage } from '../services/api.ts'
 import type { ConnectionState, ExecutionResult, RequestFailure } from '../types/api.ts'
@@ -26,6 +27,7 @@ type OutputPanelProps = {
   failure: RequestFailure | null
   notice: string | null
   languageName: string | null
+  languageId: string
   shortcut: string
   panel: 'output' | 'history'
   historyCount: number
@@ -43,6 +45,7 @@ export default function OutputPanel({
   failure,
   notice,
   languageName,
+  languageId,
   shortcut,
   panel,
   historyCount,
@@ -63,7 +66,7 @@ export default function OutputPanel({
   const copyLabel =
     clipboard.state === 'copied' ? 'Copied' : clipboard.state === 'failed' ? 'Copy failed' : 'Copy output'
   const showOfflineBanner = connection === 'offline' && !running && result !== null
-  const summary = liveSummary({ running, result, failure, notice, languageName })
+  const summary = liveSummary({ running, result, failure, notice, languageName, languageId })
 
   return (
     <section className="pane pane-output" aria-labelledby="output-heading" aria-busy={running}>
@@ -141,9 +144,13 @@ export default function OutputPanel({
                 {serviceUnavailableMessage()} The output below is from the last response.
               </p>
             ) : null}
-            {running ? <RunningState languageName={languageName} heldInput={heldInput} /> : null}
+            {running ? (
+              <RunningState languageId={languageId} languageName={languageName} heldInput={heldInput} />
+            ) : null}
             {!running && failure ? <FailureCard failure={failure} /> : null}
-            {!running && result ? <ResultView result={result} languageName={languageName} /> : null}
+            {!running && result ? (
+              <ResultView result={result} languageId={languageId} languageName={languageName} />
+            ) : null}
             {!running && !failure && !result && !notice ? (
               <EmptyState connection={connection} shortcut={shortcut} />
             ) : null}
@@ -154,17 +161,46 @@ export default function OutputPanel({
   )
 }
 
-function RunningState({ languageName, heldInput }: { languageName: string | null; heldInput: boolean }) {
+function RunningState({
+  languageId,
+  languageName,
+  heldInput,
+}: {
+  languageId: string
+  languageName: string | null
+  heldInput: boolean
+}) {
+  const profile = sandboxProfile(languageId)
+  const elapsed = useElapsedSeconds(true)
+  const heading = profile.compiles ? 'Compiling and running' : 'Running'
+
   return (
     <div className="output-empty" role="status">
       <LoaderCircle className="spin" size={28} aria-hidden="true" />
-      <h3>Running{languageName ? ` ${languageName}` : ''}</h3>
-      <p>Executing in the sandbox. A run usually finishes within 5 seconds.</p>
-      {heldInput ? (
-        <p>STDIN was not sent. This service only accepts language and code.</p>
-      ) : null}
+      <h3>
+        {heading}
+        {languageName ? ` ${languageName}` : ''}
+      </h3>
+      <p>Elapsed {formatExecutionTime(elapsed)}</p>
+      <p>The sandbox stops this run after {profile.timeoutSeconds} seconds.</p>
+      {heldInput ? <p>STDIN was not sent. This service only accepts language and code.</p> : null}
     </div>
   )
+}
+
+function useElapsedSeconds(active: boolean): number {
+  const [elapsed, setElapsed] = useState(0)
+
+  useEffect(() => {
+    if (!active) return
+    const started = performance.now()
+    const timer = window.setInterval(() => {
+      setElapsed((performance.now() - started) / 1000)
+    }, 200)
+    return () => window.clearInterval(timer)
+  }, [active])
+
+  return elapsed
 }
 
 function onTabKey(event: KeyboardEvent<HTMLDivElement>) {
@@ -199,17 +235,21 @@ function FailureCard({ failure }: { failure: RequestFailure }) {
 
 function ResultView({
   result,
+  languageId,
   languageName,
 }: {
   result: ExecutionResult
+  languageId: string
   languageName: string | null
 }) {
-  const presentation = describeStatus(result.status)
+  const timeoutSeconds = sandboxProfile(languageId).timeoutSeconds
+  const presentation = describeStatus(result.status, { stderr: result.stderr, timeoutSeconds })
+  const stderr = displayStderr(result.status, result.stderr)
 
   return (
     <div className="result enter">
       <div className="result-summary">
-        <StatusBadge status={result.status} />
+        <StatusBadge status={result.status} stderr={result.stderr} timeoutSeconds={timeoutSeconds} />
         <dl className="metrics">
           <div>
             <dt>Language</dt>
@@ -229,7 +269,7 @@ function ResultView({
       </div>
       <p className="result-detail">{presentation.detail}</p>
       <Stream label="stdout" text={result.stdout} tone="stdout" emptyLabel="No stdout" />
-      <Stream label="stderr" text={result.stderr} tone="stderr" emptyLabel="No stderr" />
+      <Stream label="stderr" text={stderr} tone="stderr" emptyLabel="No stderr" />
     </div>
   )
 }
@@ -282,17 +322,25 @@ function liveSummary({
   failure,
   notice,
   languageName,
+  languageId,
 }: {
   running: boolean
   result: ExecutionResult | null
   failure: RequestFailure | null
   notice: string | null
   languageName: string | null
+  languageId: string
 }): string {
-  if (running) return `Running ${languageName ?? 'code'}.`
+  if (running) {
+    const verb = sandboxProfile(languageId).compiles ? 'Compiling and running' : 'Running'
+    return `${verb} ${languageName ?? 'code'}.`
+  }
   if (failure) return failure.message
   if (result) {
-    const presentation = describeStatus(result.status)
+    const presentation = describeStatus(result.status, {
+      stderr: result.stderr,
+      timeoutSeconds: sandboxProfile(languageId).timeoutSeconds,
+    })
     return `${presentation.label}. Exit code ${formatExitCode(result.exitCode)}. ${presentation.detail}`
   }
   return notice ?? ''

@@ -6,7 +6,36 @@ export type StatusPresentation = {
   tone: StatusTone
 }
 
-export function describeStatus(status: string): StatusPresentation {
+export type StatusContext = {
+  timeoutSeconds?: number
+  stderr?: string
+}
+
+const EXPERIMENTAL_WARNING = /^(?:\(node:\d+\)\s+)?ExperimentalWarning\b/
+const TRACE_WARNING_HINT = /^\(Use `node --trace-warnings/
+
+const COMPILE_FAILURE = [
+  /\.java:\d+:.*\berror:/i,
+  /\.(?:c|cc|cpp|cxx|h|hpp):\d+:\d+:\s*(?:fatal\s+)?error:/i,
+  /\berror\[E\d+\]:/,
+  /\.go:\d+:\d+:/,
+  /\.rs:\d+:\d+:/,
+  /could not compile/i,
+]
+
+export function displayStderr(status: string, stderr: string): string {
+  if (status !== 'success') return stderr
+  const kept = stderr
+    .split(/\r?\n/)
+    .filter((line) => !EXPERIMENTAL_WARNING.test(line.trim()) && !TRACE_WARNING_HINT.test(line.trim()))
+  return kept.join('\n').trim()
+}
+
+export function compilationFailure(stderr: string): boolean {
+  return COMPILE_FAILURE.some((pattern) => pattern.test(stderr))
+}
+
+export function describeStatus(status: string, context: StatusContext = {}): StatusPresentation {
   switch (status) {
     case 'success':
       return {
@@ -15,6 +44,13 @@ export function describeStatus(status: string): StatusPresentation {
         tone: 'success',
       }
     case 'runtime_error':
+      if (compilationFailure(context.stderr ?? '')) {
+        return {
+          label: 'Compilation error',
+          detail: 'The compiler reported an error. The service reports this as runtime_error.',
+          tone: 'danger',
+        }
+      }
       return {
         label: 'Runtime error',
         detail: 'The program exited with an error.',
@@ -23,7 +59,10 @@ export function describeStatus(status: string): StatusPresentation {
     case 'timeout':
       return {
         label: 'Timed out',
-        detail: 'Execution stopped at the 5-second sandbox limit.',
+        detail:
+          context.timeoutSeconds === undefined
+            ? 'Execution stopped because it reached the sandbox time limit.'
+            : `Execution stopped at the ${context.timeoutSeconds}-second sandbox limit.`,
         tone: 'warning',
       }
     case 'output_limit':

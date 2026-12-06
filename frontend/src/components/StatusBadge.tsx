@@ -4,6 +4,8 @@ import './StatusBadge.css'
 
 type StatusBadgeProps = {
   status: string
+  stderr?: string
+  timeoutSeconds?: number
 }
 
 const TONE_ICONS: Record<StatusTone, LucideIcon> = {
@@ -13,8 +15,8 @@ const TONE_ICONS: Record<StatusTone, LucideIcon> = {
   neutral: Terminal,
 }
 
-export default function StatusBadge({ status }: StatusBadgeProps) {
-  const presentation = describeStatus(status)
+export default function StatusBadge({ status, stderr, timeoutSeconds }: StatusBadgeProps) {
+  const presentation = describeStatus(status, { stderr, timeoutSeconds })
   const Icon = TONE_ICONS[presentation.tone]
 
   return (

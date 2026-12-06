@@ -1,7 +1,7 @@
+import { clientTimeoutMs } from '../constants/sandbox.ts'
 import type { ExecutionResult, FailureKind, LanguageOption } from '../types/api.ts'
 
 const DEFAULT_API_BASE_URL = 'http://127.0.0.1:5000/api'
-const CLIENT_TIMEOUT_MS = 30_000
 
 export class ApiError extends Error {
   readonly kind: FailureKind
@@ -55,11 +55,15 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
-function timeoutSignal(): AbortSignal | undefined {
+function timeoutSignal(language: string): AbortSignal | undefined {
   if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
-    return AbortSignal.timeout(CLIENT_TIMEOUT_MS)
+    return AbortSignal.timeout(clientTimeoutMs(language))
   }
   return undefined
+}
+
+export function executeRequestBody(language: string, code: string): { language: string; code: string } {
+  return { language, code }
 }
 
 export async function checkHealth(signal?: AbortSignal): Promise<boolean> {
@@ -113,7 +117,8 @@ export async function fetchLanguages(signal?: AbortSignal): Promise<LanguageOpti
 
 export async function executeCode(language: string, code: string): Promise<ExecutionResult> {
   // The API rejects any body other than these two fields. Do not add stdin here.
-  const payload: { language: string; code: string } = { language, code }
+  const payload = executeRequestBody(language, code)
+  const timeoutMs = clientTimeoutMs(language)
   let response: Response
   try {
     response = await fetch(endpoint('/execute'), {
@@ -124,13 +129,14 @@ export async function executeCode(language: string, code: string): Promise<Execu
       },
       body: JSON.stringify(payload),
       cache: 'no-store',
-      signal: timeoutSignal(),
+      signal: timeoutSignal(language),
     })
   } catch (error) {
     if (error instanceof Error && error.name === 'TimeoutError') {
+      const seconds = timeoutMs / 1000
       throw new ApiError(
         'timeout',
-        'No response arrived within 30 seconds. This is a connection timeout, not a sandbox result. Check that the backend is running and try again.',
+        `No response arrived within ${seconds} seconds. This is a connection timeout, not a sandbox result. Check that the backend is running and try again.`,
       )
     }
     if (error instanceof Error && error.name === 'AbortError') throw error
