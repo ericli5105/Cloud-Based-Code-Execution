@@ -65,6 +65,7 @@ class _ExecutionState:
         self.stdout, self.stderr = bytearray(), bytearray()
         self.failures = []
         self.started = self.deadline = None
+        self.execution_timeout = config.EXECUTION_TIMEOUT
         self.completed = False
         self.cleanup_failed = False
         self.worker_cleanup_failed = False
@@ -73,6 +74,10 @@ class _ExecutionState:
 def create_container(state, language, code):
     """Record a Docker client and create a container with the fixed security policy."""
     runtime = config.SUPPORTED_LANGUAGES[language]
+    state.execution_timeout = runtime.get("timeout", config.EXECUTION_TIMEOUT)
+    memory_limit = runtime.get("memory_limit", config.MEMORY_LIMIT)
+    temp_storage_size = runtime.get("temp_storage_size", config.TEMP_STORAGE_SIZE)
+    tmp_exec = "exec" if runtime.get("executable_tmp", False) else "noexec"
     state.client = docker.from_env(timeout=config.DOCKER_API_TIMEOUT)
     image = state.client.images.get(runtime["image"])
     if image.attrs.get("Config", {}).get("Volumes"):
@@ -86,11 +91,12 @@ def create_container(state, language, code):
         working_dir="/tmp", user="65534:65534",
         network_disabled=True, network_mode="none",
         nano_cpus=int(config.CPU_LIMIT * 1_000_000_000),
-        mem_limit=config.MEMORY_LIMIT, memswap_limit=config.MEMORY_LIMIT,
+        mem_limit=memory_limit, memswap_limit=memory_limit,
         pids_limit=config.PROCESS_LIMIT,
         cap_drop=["ALL"], security_opt=["no-new-privileges:true"],
         privileged=False, read_only=True,
-        tmpfs={"/tmp": f"rw,noexec,nosuid,nodev,size={config.TEMP_STORAGE_SIZE},mode=1777"},
+        tmpfs={"/tmp": f"rw,{tmp_exec},nosuid,nodev,size={temp_storage_size},mode=1777"},
+        environment=runtime.get("environment", {}),
         shm_size=config.SHARED_MEMORY_SIZE, stdin_open=False, tty=False,
         healthcheck={"test": ["NONE"]}, restart_policy={"Name": "no"},
         log_config=docker.types.LogConfig(type="none"), use_config_proxy=False,
@@ -115,7 +121,7 @@ def start_container(state):
     except RuntimeError as error:
         raise ExecutionUnavailable("Unable to start execution output reader.") from error
     state.started = time.monotonic()
-    state.deadline = state.started + config.EXECUTION_TIMEOUT
+    state.deadline = state.started + state.execution_timeout
     state.watchdog = threading.Thread(
         target=enforce_deadline,
         args=(state.deadline_client, state.container_name, state.deadline,
