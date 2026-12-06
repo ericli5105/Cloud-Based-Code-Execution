@@ -1,5 +1,6 @@
 import { History, RotateCcw, Trash2 } from 'lucide-react'
-import { describeStatus } from '../constants/status.ts'
+import { sandboxProfile } from '../constants/sandbox.ts'
+import { describeStatus, displayStderr } from '../constants/status.ts'
 import type { HistoryEntry } from '../types/history.ts'
 import { formatExecutionTime, formatExitCode, formatTimestamp } from '../utils/format.ts'
 import './HistoryPanel.css'
@@ -32,8 +33,11 @@ export default function HistoryPanel({ entries, onRestore, onClear }: HistoryPan
       </div>
       <ol className="history-list">
         {entries.map((entry) => {
-          const presentation = describeStatus(entry.status)
-          const preview = outputPreview(entry)
+          const presentation = describeStatus(entry.status, {
+            stderr: entry.stderr,
+            timeoutSeconds: sandboxProfile(entry.languageId).timeoutSeconds,
+          })
+          const stderr = displayStderr(entry.status, entry.stderr)
           return (
             <li key={entry.id} className="history-item">
               <div className="history-top">
@@ -41,7 +45,7 @@ export default function HistoryPanel({ entries, onRestore, onClear }: HistoryPan
                 <span className="history-language">{entry.languageName}</span>
                 <time dateTime={entry.createdAt}>{formatTimestamp(entry.createdAt)}</time>
               </div>
-              <p className="history-preview">{preview}</p>
+              <p className="history-preview">{outputPreview(entry.stdout, stderr)}</p>
               <dl className="history-metrics">
                 <div>
                   <dt>Time</dt>
@@ -57,7 +61,7 @@ export default function HistoryPanel({ entries, onRestore, onClear }: HistoryPan
                 <h4>stdout</h4>
                 <pre>{entry.stdout.length > 0 ? entry.stdout : 'No stdout'}</pre>
                 <h4>stderr</h4>
-                <pre>{entry.stderr.length > 0 ? entry.stderr : 'No stderr'}</pre>
+                <pre>{stderr.length > 0 ? stderr : 'No stderr'}</pre>
               </details>
               <button type="button" className="history-restore" onClick={() => onRestore(entry)}>
                 <RotateCcw size={14} aria-hidden="true" />
@@ -71,8 +75,8 @@ export default function HistoryPanel({ entries, onRestore, onClear }: HistoryPan
   )
 }
 
-function outputPreview(entry: HistoryEntry): string {
-  const text = entry.stdout.trim() || entry.stderr.trim()
+function outputPreview(stdout: string, stderr: string): string {
+  const text = stdout.trim() || stderr.trim()
   if (text.length === 0) return 'No output'
   const line = text.split('\n')[0] ?? ''
   return line.length > 96 ? `${line.slice(0, 93)}...` : line

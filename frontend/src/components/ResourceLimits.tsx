@@ -1,8 +1,9 @@
 import { Cpu, MemoryStick, Timer, WifiOff, type LucideIcon } from 'lucide-react'
-import { SANDBOX_LIMITS, type SandboxLimitId } from '../constants/sandbox.ts'
+import { sandboxLimitsFor, type SandboxLimitId } from '../constants/sandbox.ts'
 import './ResourceLimits.css'
 
 type ResourceLimitsProps = {
+  languageId: string
   shortcut: string
 }
 
@@ -13,12 +14,14 @@ const LIMIT_ICONS: Record<SandboxLimitId, LucideIcon> = {
   network: WifiOff,
 }
 
-export default function ResourceLimits({ shortcut }: ResourceLimitsProps) {
+export default function ResourceLimits({ languageId, shortcut }: ResourceLimitsProps) {
+  const limits = sandboxLimitsFor(languageId)
+
   return (
     <footer className="statusbar">
       <span className="statusbar-label">Sandbox</span>
       <ul className="limits">
-        {SANDBOX_LIMITS.map((limit) => {
+        {limits.map((limit) => {
           const Icon = LIMIT_ICONS[limit.id]
           return (
             <li key={limit.id} title={limit.detail}>

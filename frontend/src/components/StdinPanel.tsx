@@ -17,19 +17,19 @@ export default function StdinPanel({ value, onChange }: StdinPanelProps) {
         className="stdin-toggle"
         aria-expanded={open}
         aria-controls="stdin-panel"
-        title="STDIN execution requires backend support. This text is not sent."
+        title="STDIN is unsupported. This text is not sent."
         onClick={() => setOpen((current) => !current)}
       >
         <ChevronDown className={open ? 'stdin-chevron is-open' : 'stdin-chevron'} size={16} aria-hidden="true" />
         <Terminal size={15} aria-hidden="true" />
         <span>STDIN</span>
-        <span className="stdin-hint">Requires backend support · not sent</span>
+        <span className="stdin-hint">Unsupported · not sent</span>
       </button>
       {open ? (
         <div className="stdin-body" id="stdin-panel">
           <p className="stdin-note">
-            STDIN execution requires backend support. This draft stays in the browser and is not included in
-            the request. The current API accepts only language and code.
+            STDIN is unsupported. This draft stays in the browser and is not included in the request. The
+            current API accepts only language and code.
           </p>
           <label className="visually-hidden" htmlFor="stdin-input">
             Standard input draft

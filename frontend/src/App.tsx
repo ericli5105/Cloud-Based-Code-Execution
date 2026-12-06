@@ -283,6 +283,7 @@ export default function App() {
             failure={execution.failure}
             notice={execution.notice}
             languageName={submittedLanguageName ?? activeLanguage.name}
+            languageId={execution.submittedLanguageId ?? activeLanguage.id}
             shortcut={shortcut}
             panel={panel}
             historyCount={entries.length}
@@ -294,7 +295,7 @@ export default function App() {
           />
         }
       />
-      <ResourceLimits shortcut={shortcut} />
+      <ResourceLimits languageId={activeLanguage.id} shortcut={shortcut} />
       <ConfirmDialog request={confirmRequest} onConfirm={acceptConfirm} onCancel={cancelConfirm} />
     </div>
   )
